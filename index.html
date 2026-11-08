@@ -1196,13 +1196,18 @@ function renderYotenTab() {
 }
 
 function renderYotBank(u) {
-  const usedMap = {};
-  u.qs.forEach((q, qi) => { if (yotAnswers[u.id+'_'+qi]) usedMap[yotAnswers[u.id+'_'+qi]] = true; });
+  yotSelectedWord = null;
+  const usedCounts = new Map();
+  u.qs.forEach((q, qi) => {
+    const word = yotAnswers[u.id+'_'+qi];
+    if (word) usedCounts.set(word, (usedCounts.get(word) || 0) + 1);
+  });
   const words = shuffle([...u.qs.map(q => q[1]), ...u.dummies.filter(d => !u.qs.find(q => q[1]===d))]);
   document.getElementById('bankWords').innerHTML = words.map(w => {
-    const used = !!usedMap[w];
-    const sel = yotSelectedWord && yotSelectedWord.dataset.word === w && !used;
-    let cls = 'word-chip'+(used?' used':'')+(sel?' selected':'');
+    const remaining = usedCounts.get(w) || 0;
+    const used = remaining > 0;
+    if (used) usedCounts.set(w, remaining - 1);
+    const cls = 'word-chip' + (used ? ' used' : '');
     return `<span class="${cls}" data-word="${escW(w)}" onclick="selectYotChip(this)">${w}</span>`;
   }).join('');
 }
@@ -1215,7 +1220,7 @@ function selectYotUnit(id) {
 
 function selectYotChip(el) {
   document.querySelectorAll('.word-chip').forEach(c => c.classList.remove('selected'));
-  if (yotSelectedWord && yotSelectedWord.dataset.word === el.dataset.word) { yotSelectedWord = null; return; }
+  if (yotSelectedWord === el) { yotSelectedWord = null; return; }
   el.classList.add('selected');
   yotSelectedWord = el;
   highlightNextYot();
@@ -1406,13 +1411,18 @@ function renderUnit() {
 
 function renderWordBank() {
   const u = getUnit();
-  const usedMap = {};
-  u.qs.forEach((q, qi) => { if (answers[key(u.id, qi)]) usedMap[answers[key(u.id, qi)]] = true; });
+  selectedWord = null;
+  const usedCounts = new Map();
+  u.qs.forEach((q, qi) => {
+    const word = answers[key(u.id, qi)];
+    if (word) usedCounts.set(word, (usedCounts.get(word) || 0) + 1);
+  });
   const words = shuffle([...u.qs.map(q => q[1]), ...u.dummies]);
   document.getElementById('bankWords').innerHTML = words.map(w => {
-    const used = !!usedMap[w];
-    const sel = selectedWord && selectedWord.dataset.word === w && !used;
-    let cls = 'word-chip' + (used ? ' used' : '') + (sel ? ' selected' : '');
+    const remaining = usedCounts.get(w) || 0;
+    const used = remaining > 0;
+    if (used) usedCounts.set(w, remaining - 1);
+    const cls = 'word-chip' + (used ? ' used' : '');
     return `<span class="${cls}" data-word="${escW(w)}" onclick="selectChip(this)">${w}</span>`;
   }).join('');
 }
@@ -1428,7 +1438,7 @@ function escW(s) { return s.replace(/"/g,'&quot;').replace(/'/g,"&#39;"); }
 
 function selectChip(el) {
   document.querySelectorAll('.word-chip').forEach(c => c.classList.remove('selected'));
-  if (selectedWord && selectedWord.dataset.word === el.dataset.word) { selectedWord = null; return; }
+  if (selectedWord === el) { selectedWord = null; return; }
   el.classList.add('selected');
   selectedWord = el;
   highlightNext();
