@@ -1239,6 +1239,7 @@ function highlightNextYot() {
 }
 
 function fillYotBlank(uid, qi) {
+  if (yotChecked[uid]) return;
   const k = uid+'_'+qi;
   const el = document.getElementById(`yb_${uid}_${qi}`);
   if (yotAnswers[k]) {
@@ -1266,9 +1267,31 @@ function fillYotBlank(uid, qi) {
   highlightNextYot();
 }
 
+// 残りの問題数を示し、最初の未解答へ戻る。正誤は完了条件に含めない。
+function allQuestionsAnswered(unit, responses, prefix) {
+  if (!unit || !unit.qs.length) return false;
+  const missing = [];
+  unit.qs.forEach((_, i) => {
+    const answer = responses[key(unit.id, i)];
+    if (answer == null || String(answer).trim() === '') missing.push(i);
+  });
+  if (!missing.length) return true;
+
+  alert('未解答があと' + missing.length + '問あります。全問に答えてから採点してください。');
+  document.querySelectorAll('.blank.active').forEach(el => el.classList.remove('active'));
+  const first = document.getElementById(prefix + key(unit.id, missing[0]));
+  if (first) {
+    first.classList.add('active');
+    first.scrollIntoView({block:'center'});
+  }
+  return false;
+}
+
 function checkYot(uid) {
+  if (currentTab !== 'yot' || uid !== currentYotId || yotChecked[uid]) return;
   const units = [YOTEN_GEO1, YOTEN_GEO2, YOTEN_GEO3, YOTEN_GEO4, YOTEN_HIS1, YOTEN_HIS2, YOTEN_CIV1];
   const u = units.find(x => x.id === uid);
+  if (!allQuestionsAnswered(u, yotAnswers, 'yb_')) return;
   let correct = 0;
   u.qs.forEach((q, qi) => { if (yotAnswers[uid+'_'+qi] === q[1]) correct++; });
   yotScores[uid] = { correct, total: u.qs.length };
@@ -1456,6 +1479,7 @@ function highlightNext() {
 }
 
 function fillBlank(uid, qi) {
+  if (checked[uid]) return;
   const k = key(uid, qi);
   const el = document.getElementById(`b_${uid}_${qi}`);
   if (answers[k]) {
@@ -1482,7 +1506,9 @@ function fillBlank(uid, qi) {
 }
 
 function checkAnswers() {
+  if (currentTab === 'yot' || checked[currentUnitId]) return;
   const u = getUnit();
+  if (!allQuestionsAnswered(u, answers, 'b_')) return;
   let correct = 0;
   u.qs.forEach((q, qi) => { if (answers[key(u.id, qi)] === q[1]) correct++; });
   scores[u.id] = { correct, total: u.qs.length };
@@ -1528,15 +1554,10 @@ function resetSyakaiTimer() {
   syakaiStartTime = Date.now();
 }
 
-// 単元保存ボタンの関数
+// 保存ボタンからも同じ採点処理を通す。
 window.submitCurrentSyakaiUnit = function() {
-  // ...判定集計処理...
-  // 所要時間（秒）を計算
-  const durationSec = Math.floor((Date.now() - syakaiStartTime) / 1000);
-  if (window.sendResultToFirebase) {
-    window.sendResultToFirebase("中学社会", unitTitle, correct, total, durationSec);
-    syakaiStartTime = Date.now(); // タイマーリセット
-  }
+  if (currentTab === 'yot') checkYot(currentYotId);
+  else checkAnswers();
 };
 </script>
 <script type="module" src="./mystudy.js"></script>
